@@ -62,6 +62,11 @@ class TestMusicCatalogTools:
         result = check_for_songs.invoke({"song_title": "ThisSongDoesNotExist12345"})
         assert "No songs found" in result
 
+    def test_search_treats_percent_as_literal(self):
+        result = check_for_songs.invoke({"song_title": "%"})
+        data = json.loads(result)
+        assert any(track["SongName"] == ".07%" for track in data)
+
     def test_get_track_details_found(self):
         result = get_track_details.invoke({"track_id": "1"})
         data = json.loads(result)
