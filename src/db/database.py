@@ -95,6 +95,24 @@ def normalize_phone(phone: str) -> str:
     return re.sub(r"[^\d]", "", phone)
 
 
+def escape_like(value: str) -> str:
+    """Escape SQL LIKE wildcard characters for literal user searches."""
+    if value is None:
+        return ""
+    return str(value).replace("!", "!!").replace("%", "!%").replace("_", "!_")
+
+
+def positive_int(value: str, label: str = "value") -> int:
+    """Convert a tool argument to a positive integer."""
+    try:
+        parsed = int(value)
+    except (TypeError, ValueError):
+        raise ValueError(f"Invalid {label}: '{value}'. Please provide a numeric value.")
+    if parsed <= 0:
+        raise ValueError(f"Invalid {label}: '{value}'. Please provide a positive integer.")
+    return parsed
+
+
 def verify_database() -> dict:
     try:
         db = get_db()

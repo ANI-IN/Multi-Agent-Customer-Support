@@ -2,16 +2,9 @@
 
 import logging
 from langchain_core.tools import tool
-from src.db.database import run_query_safe
+from src.db.database import positive_int, run_query_safe
 
 logger = logging.getLogger(__name__)
-
-
-def _safe_int(value: str, label: str = "value") -> int:
-    try:
-        return int(value)
-    except (ValueError, TypeError):
-        raise ValueError(f"Invalid {label}: '{value}'. Please provide a numeric value.")
 
 
 @tool
@@ -30,7 +23,7 @@ def get_invoices_by_customer_sorted_by_date(customer_id: str) -> str:
             WHERE CustomerId = :customer_id
             ORDER BY InvoiceDate DESC;
             """,
-            {"customer_id": _safe_int(customer_id, "customer ID")},
+            {"customer_id": positive_int(customer_id, "customer ID")},
         )
         logger.info(f"TOOL_RESULT: get_invoices_by_customer_sorted_by_date | result_length={len(result)}")
         if result == "[]":
@@ -60,7 +53,7 @@ def get_invoice_line_items_sorted_by_price(customer_id: str) -> str:
             WHERE Invoice.CustomerId = :customer_id
             ORDER BY InvoiceLine.UnitPrice DESC;
             """,
-            {"customer_id": _safe_int(customer_id, "customer ID")},
+            {"customer_id": positive_int(customer_id, "customer ID")},
         )
         logger.info(f"TOOL_RESULT: get_invoice_line_items_sorted_by_price | result_length={len(result)}")
         if result == "[]":
@@ -87,7 +80,7 @@ def get_employee_by_invoice_and_customer(invoice_id: str, customer_id: str) -> s
             JOIN Invoice ON Invoice.CustomerId = Customer.CustomerId
             WHERE Invoice.InvoiceId = :invoice_id AND Invoice.CustomerId = :customer_id;
             """,
-            {"invoice_id": _safe_int(invoice_id, "invoice ID"), "customer_id": _safe_int(customer_id, "customer ID")},
+            {"invoice_id": positive_int(invoice_id, "invoice ID"), "customer_id": positive_int(customer_id, "customer ID")},
         )
         logger.info(f"TOOL_RESULT: get_employee_by_invoice_and_customer | result_length={len(result)}")
         if result == "[]":
@@ -127,7 +120,7 @@ def get_invoice_line_items(invoice_id: str, customer_id: str) -> str:
             WHERE Invoice.InvoiceId = :invoice_id AND Invoice.CustomerId = :customer_id
             ORDER BY Track.Name;
             """,
-            {"invoice_id": _safe_int(invoice_id, "invoice ID"), "customer_id": _safe_int(customer_id, "customer ID")},
+            {"invoice_id": positive_int(invoice_id, "invoice ID"), "customer_id": positive_int(customer_id, "customer ID")},
         )
         logger.info(f"TOOL_RESULT: get_invoice_line_items | result_length={len(result)}")
         if result == "[]":

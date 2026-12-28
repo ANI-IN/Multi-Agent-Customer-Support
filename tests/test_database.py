@@ -2,7 +2,13 @@
 
 import json
 import pytest
-from src.db.database import run_query_safe, normalize_phone, verify_database
+from src.db.database import (
+    escape_like,
+    normalize_phone,
+    positive_int,
+    run_query_safe,
+    verify_database,
+)
 
 
 class TestRunQuerySafe:
@@ -55,6 +61,19 @@ class TestNormalizePhone:
 
     def test_plus_prefix_preserved(self):
         assert normalize_phone("+55 (12) 3923-5555") == "+551239235555"
+
+
+class TestSearchValidation:
+    def test_escape_like_wildcards(self):
+        assert escape_like(r"100%_!mix") == r"100!%!_!!mix"
+
+    def test_positive_int_accepts_valid_id(self):
+        assert positive_int("42", "customer ID") == 42
+
+    @pytest.mark.parametrize("value", ["", "abc", "0", "-1", None])
+    def test_positive_int_rejects_invalid_id(self, value):
+        with pytest.raises(ValueError):
+            positive_int(value, "customer ID")
 
 
 class TestVerifyDatabase:

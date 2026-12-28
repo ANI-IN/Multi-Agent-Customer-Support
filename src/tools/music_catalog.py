@@ -2,16 +2,9 @@
 
 import logging
 from langchain_core.tools import tool
-from src.db.database import run_query_safe
+from src.db.database import escape_like, positive_int, run_query_safe
 
 logger = logging.getLogger(__name__)
-
-
-def _safe_int(value: str, label: str = "value") -> int:
-    try:
-        return int(value)
-    except (ValueError, TypeError):
-        raise ValueError(f"Invalid {label}: '{value}'. Please provide a numeric value.")
 
 
 @tool
@@ -24,10 +17,10 @@ def get_albums_by_artist(artist: str) -> str:
             SELECT Album.AlbumId, Album.Title AS AlbumTitle, Artist.Name AS ArtistName
             FROM Album
             JOIN Artist ON Album.ArtistId = Artist.ArtistId
-            WHERE Artist.Name LIKE :pattern
+            WHERE Artist.Name LIKE :pattern ESCAPE '!'
             ORDER BY Album.Title;
             """,
-            {"pattern": f"%{artist}%"},
+            {"pattern": f"%{escape_like(artist)}%"},
         )
         logger.info(f"TOOL_RESULT: get_albums_by_artist | result_length={len(result)}")
         if result == "[]":
@@ -52,9 +45,9 @@ def get_tracks_by_artist(artist: str) -> str:
             FROM Track
             JOIN Album ON Track.AlbumId = Album.AlbumId
             JOIN Artist ON Album.ArtistId = Artist.ArtistId
-            WHERE Artist.Name LIKE :pattern;
+            WHERE Artist.Name LIKE :pattern ESCAPE '!';
             """,
-            {"pattern": f"%{artist}%"},
+            {"pattern": f"%{escape_like(artist)}%"},
         )
 
         result = run_query_safe(
@@ -75,11 +68,11 @@ def get_tracks_by_artist(artist: str) -> str:
             JOIN Artist ON Album.ArtistId = Artist.ArtistId
             LEFT JOIN Genre ON Track.GenreId = Genre.GenreId
             LEFT JOIN MediaType ON Track.MediaTypeId = MediaType.MediaTypeId
-            WHERE Artist.Name LIKE :pattern
+            WHERE Artist.Name LIKE :pattern ESCAPE '!'
             ORDER BY Album.Title, Track.Name
             LIMIT 20;
             """,
-            {"pattern": f"%{artist}%"},
+            {"pattern": f"%{escape_like(artist)}%"},
         )
         logger.info(f"TOOL_RESULT: get_tracks_by_artist | count={count_result} | sample_length={len(result)}")
 
@@ -106,9 +99,9 @@ def get_songs_by_genre(genre: str) -> str:
             SELECT COUNT(*) AS total_tracks
             FROM Track
             JOIN Genre ON Track.GenreId = Genre.GenreId
-            WHERE Genre.Name LIKE :pattern;
+            WHERE Genre.Name LIKE :pattern ESCAPE '!';
             """,
-            {"pattern": f"%{genre}%"},
+            {"pattern": f"%{escape_like(genre)}%"},
         )
 
         result = run_query_safe(
@@ -131,7 +124,7 @@ def get_songs_by_genre(genre: str) -> str:
                 JOIN Album ON Track.AlbumId = Album.AlbumId
                 JOIN Artist ON Album.ArtistId = Artist.ArtistId
                 LEFT JOIN MediaType ON Track.MediaTypeId = MediaType.MediaTypeId
-                WHERE Genre.Name LIKE :pattern
+                WHERE Genre.Name LIKE :pattern ESCAPE '!'
             )
             SELECT TrackId, SongName, ArtistName, AlbumTitle, GenreName,
                    Composer, Milliseconds, DurationMinutes, Bytes, UnitPrice, MediaType
@@ -140,7 +133,7 @@ def get_songs_by_genre(genre: str) -> str:
             ORDER BY ArtistName
             LIMIT 10;
             """,
-            {"pattern": f"%{genre}%"},
+            {"pattern": f"%{escape_like(genre)}%"},
         )
         logger.info(f"TOOL_RESULT: get_songs_by_genre | count={count_result} | sample_length={len(result)}")
 
@@ -182,11 +175,11 @@ def check_for_songs(song_title: str) -> str:
             JOIN Artist ON Album.ArtistId = Artist.ArtistId
             LEFT JOIN Genre ON Track.GenreId = Genre.GenreId
             LEFT JOIN MediaType ON Track.MediaTypeId = MediaType.MediaTypeId
-            WHERE Track.Name LIKE :pattern
+            WHERE Track.Name LIKE :pattern ESCAPE '!'
             ORDER BY Track.Name
             LIMIT 10;
             """,
-            {"pattern": f"%{song_title}%"},
+            {"pattern": f"%{escape_like(song_title)}%"},
         )
         logger.info(f"TOOL_RESULT: check_for_songs | result_length={len(result)}")
         if result == "[]":
@@ -226,7 +219,7 @@ def get_track_details(track_id: str) -> str:
             LEFT JOIN MediaType ON Track.MediaTypeId = MediaType.MediaTypeId
             WHERE Track.TrackId = :track_id;
             """,
-            {"track_id": _safe_int(track_id, "track ID")},
+            {"track_id": positive_int(track_id, "track ID")},
         )
         logger.info(f"TOOL_RESULT: get_track_details | result_length={len(result)}")
         if result == "[]":
